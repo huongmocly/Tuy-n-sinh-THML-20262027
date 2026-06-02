@@ -1,0 +1,1821 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  School, 
+  FileText, 
+  UserCheck, 
+  Search, 
+  Lock, 
+  Settings, 
+  Plus, 
+  Edit, 
+  CheckCircle2, 
+  ArrowLeft, 
+  Download, 
+  Mail, 
+  ChevronRight, 
+  AlertCircle,
+  Printer,
+  Trash2,
+  Eye,
+  RefreshCw,
+  Link2,
+  Send
+} from 'lucide-react';
+
+// Mẫu dữ liệu ban đầu để demo cho Ban tuyển sinh dễ hình dung (Cập nhật sang niên khóa 2026-2027)
+const initialMockSubmissions = [
+  {
+    id: "ML-2026-8841",
+    createdAt: "2026-05-24",
+    // Người đăng ký
+    registrantName: "Nguyễn Văn Hùng",
+    registrantAddress: "Tổ dân phố 4, Phường Mộc Sơn, Sơn La",
+    registrantJob: "Lao động tự do",
+    registrantPhone: "0912345678",
+    registrantRelation: "Bố",
+    // Học sinh (Niên khóa 2026-2027 học sinh sinh năm 2020)
+    studentName: "Nguyễn Minh Khang",
+    studentGender: "Nam",
+    studentBirthDay: "15",
+    studentBirthMonth: "08",
+    studentBirthYear: "2020",
+    studentBirthPlace: "Bệnh viện đa khoa tỉnh Sơn La",
+    studentEthnic: "Kinh",
+    studentReligion: "Không",
+    studentPermanentAddress: "Tổ dân phố 4, Phường Mộc Sơn, Sơn La",
+    studentCurrentAddress: "Tổ dân phố 4, Phường Mộc Sơn, Sơn La",
+    studentPreschool: "Trường Mầm non Mộc Sơn",
+    // Bố
+    fatherName: "Nguyễn Văn Hùng",
+    fatherBirthYear: "1988",
+    fatherCcid: "014088012345",
+    fatherCcidDate: "12/10/2021",
+    fatherPhone: "0912345678",
+    fatherJob: "Lao động tự do",
+    fatherWorkplace: "Tự do tại Mộc Sơn",
+    fatherAddress: "Tổ dân phố 4, Phường Mộc Sơn, Sơn La",
+    // Mẹ
+    motherName: "Lò Thị Mai",
+    motherBirthYear: "1991",
+    motherCcid: "014091054321",
+    motherCcidDate: "15/05/2022",
+    motherPhone: "0987654321",
+    motherJob: "Giáo viên",
+    motherWorkplace: "Trường Tiểu học Mộc Sơn",
+    motherAddress: "Tổ dân phố 4, Phường Mộc Sơn, Sơn La",
+    // Giám hộ
+    guardianName: "",
+    guardianBirthYear: "",
+    guardianCcid: "",
+    guardianCcidDate: "",
+    guardianPhone: "",
+    guardianJob: "",
+    guardianWorkplace: "",
+    guardianAddress: "",
+    status: "Đã duyệt"
+  },
+  {
+    id: "ML-2026-4129",
+    createdAt: "2026-05-23",
+    registrantName: "Lường Văn Phong",
+    registrantAddress: "Tổ dân phố 2, Phường Mộc Sơn, Sơn La",
+    registrantJob: "Kinh doanh tự do",
+    registrantPhone: "0944123789",
+    registrantRelation: "Bố",
+    studentName: "Lường Thị Thảo",
+    studentGender: "Nữ",
+    studentBirthDay: "02",
+    studentBirthMonth: "11",
+    studentBirthYear: "2020",
+    studentBirthPlace: "Trạm y tế Phường Mộc Sơn",
+    studentEthnic: "Thái",
+    studentReligion: "Không",
+    studentPermanentAddress: "Tổ dân phố 2, Phường Mộc Sơn, Sơn La",
+    studentCurrentAddress: "Tổ dân phố 2, Phường Mộc Sơn, Sơn La",
+    studentPreschool: "Trường Mầm non Mộc Lỵ",
+    fatherName: "Lường Văn Phong",
+    fatherBirthYear: "1985",
+    fatherCcid: "014085001234",
+    fatherCcidDate: "20/08/2021",
+    fatherPhone: "0944123789",
+    fatherJob: "Kinh doanh",
+    fatherWorkplace: "Cửa hàng xe máy Phong Mai",
+    fatherAddress: "Tổ dân phố 2, Phường Mộc Sơn, Sơn La",
+    motherName: "Hoàng Thị Dung",
+    motherBirthYear: "1989",
+    motherCcid: "014089009876",
+    motherCcidDate: "10/02/2022",
+    motherPhone: "0977654123",
+    motherJob: "Làm nông",
+    motherWorkplace: "Tại nhà",
+    motherAddress: "Tổ dân phố 2, Phường Mộc Sơn, Sơn La",
+    guardianName: "",
+    status: "Chờ duyệt"
+  }
+];
+
+export default function App() {
+  const [submissions, setSubmissions] = useState(() => {
+    const saved = localStorage.getItem('mocly_admissions_2026');
+    return saved ? JSON.parse(saved) : initialMockSubmissions;
+  });
+
+  // URL kết nối Google Apps Script thực tế (Được lưu trữ lâu dài)
+  const [googleScriptUrl, setGoogleScriptUrl] = useState(() => {
+    return localStorage.getItem('mocly_google_script_url') || 'https://script.google.com/macros/s/AKfycbz57ZCow0dTzkPfJURMFkB8StifszqVc4683iZrAZ4WazYoeltMENpqy55RneZ0QXnr/exec';
+  });
+
+  const [currentView, setCurrentView] = useState('home'); // home, register, edit_lookup, admin, success, print_preview
+  const [selectedSubmission, setSelectedSubmission] = useState(null);
+  const [searchCode, setSearchCode] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
+  const [activeStep, setActiveStep] = useState(1);
+  const [notification, setNotification] = useState(null);
+  const [filterEthnic, setFilterEthnic] = useState('All');
+  const [adminSearch, setAdminSearch] = useState('');
+  const [isSendingToGoogle, setIsSendingToGoogle] = useState(false);
+
+  // Form State ban đầu rỗng (Năm học 2026-2027 nên mặc định năm sinh học sinh lớp 1 là 2020)
+  const initialFormState = {
+    id: "",
+    registrantName: "",
+    registrantAddress: "",
+    registrantJob: "",
+    registrantPhone: "",
+    registrantRelation: "",
+    studentName: "",
+    studentGender: "Nam",
+    studentBirthDay: "",
+    studentBirthMonth: "",
+    studentBirthYear: "2020",
+    studentBirthPlace: "",
+    studentEthnic: "Kinh",
+    studentReligion: "Không",
+    studentPermanentAddress: "",
+    studentCurrentAddress: "",
+    studentPreschool: "",
+    fatherName: "",
+    fatherBirthYear: "",
+    fatherCcid: "",
+    fatherCcidDate: "",
+    fatherCcidPlace: "",
+    fatherPhone: "",
+    fatherJob: "",
+    fatherWorkplace: "",
+    fatherAddress: "",
+    motherName: "",
+    motherBirthYear: "",
+    motherCcid: "",
+    motherCcidDate: "",
+    motherCcidPlace: "",
+    motherPhone: "",
+    motherJob: "",
+    motherWorkplace: "",
+    motherAddress: "",
+    guardianName: "",
+    guardianBirthYear: "",
+    guardianCcid: "",
+    guardianCcidDate: "",
+    guardianCcidPlace: "",
+    guardianPhone: "",
+    guardianJob: "",
+    guardianWorkplace: "",
+    guardianAddress: ""
+  };
+
+  const [formData, setFormData] = useState(initialFormState);
+  const [isEditing, setIsEditing] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem('mocly_admissions_2026', JSON.stringify(submissions));
+  }, [submissions]);
+
+  useEffect(() => {
+    localStorage.setItem('mocly_google_script_url', googleScriptUrl);
+  }, [googleScriptUrl]);
+
+  const showNotification = (message, type = 'success') => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 5000);
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => {
+      const updated = { ...prev, [name]: value };
+      
+      // Tự động điền nhanh một số thông tin trùng lặp dựa trên quan hệ người viết phiếu để hỗ trợ phụ huynh điền nhanh
+      if (name === 'registrantName') {
+        if (updated.registrantRelation === 'Bố' || updated.registrantRelation === 'Cha') {
+          updated.fatherName = value;
+        } else if (updated.registrantRelation === 'Mẹ') {
+          updated.motherName = value;
+        } else if (updated.registrantRelation === 'Người giám hộ') {
+          updated.guardianName = value;
+        }
+      }
+      if (name === 'registrantPhone') {
+        if (updated.registrantRelation === 'Bố' || updated.registrantRelation === 'Cha') {
+          updated.fatherPhone = value;
+        } else if (updated.registrantRelation === 'Mẹ') {
+          updated.motherPhone = value;
+        } else if (updated.registrantRelation === 'Người giám hộ') {
+          updated.guardianPhone = value;
+        }
+      }
+      if (name === 'registrantAddress') {
+        if (updated.registrantRelation === 'Bố' || updated.registrantRelation === 'Cha') {
+          updated.fatherAddress = value;
+        } else if (updated.registrantRelation === 'Mẹ') {
+          updated.motherAddress = value;
+        } else if (updated.registrantRelation === 'Người giám hộ') {
+          updated.guardianAddress = value;
+        }
+        if (!updated.studentCurrentAddress) {
+          updated.studentCurrentAddress = value;
+        }
+        if (!updated.studentPermanentAddress) {
+          updated.studentPermanentAddress = value;
+        }
+      }
+
+      return updated;
+    });
+  };
+
+  const validateStep = (step) => {
+    if (step === 1) {
+      if (!formData.registrantName || !formData.registrantPhone || !formData.registrantRelation) {
+        showNotification("Vui lòng nhập đầy đủ thông tin người viết phiếu đăng ký!", "error");
+        return false;
+      }
+    } else if (step === 2) {
+      if (!formData.studentName || !formData.studentBirthDay || !formData.studentBirthMonth || !formData.studentBirthPlace) {
+        showNotification("Vui lòng điền các thông tin bắt buộc của Học sinh!", "error");
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const nextStep = () => {
+    if (validateStep(activeStep)) {
+      setActiveStep(prev => prev + 1);
+    }
+  };
+
+  const prevStep = () => {
+    setActiveStep(prev => prev - 1);
+  };
+
+  // Hàm quan trọng: Thực hiện gửi dữ liệu thật lên Google Web App Script của bạn
+  const sendDataToGoogleWorkspace = async (record) => {
+    if (!googleScriptUrl) {
+      console.log("No Google Script URL configured. Skipping real workspace integration.");
+      return false;
+    }
+
+    setIsSendingToGoogle(true);
+    try {
+      // Gửi dữ liệu bằng phương pháp POST chuẩn (Hỗ trợ chuyển tiếp của Google Script)
+      await fetch(googleScriptUrl, {
+        method: "POST",
+        mode: "no-cors", // Bắt buộc dùng no-cors để tránh lỗi bảo mật chéo kênh trên trình duyệt
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(record)
+      });
+      setIsSendingToGoogle(false);
+      return true;
+    } catch (error) {
+      console.error("Lỗi gửi dữ liệu Google Workspace:", error);
+      setIsSendingToGoogle(false);
+      return false;
+    }
+  };
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!formData.studentName) {
+      showNotification("Họ và tên học sinh là bắt buộc!", "error");
+      return;
+    }
+
+    let finalRecord;
+
+    if (isEditing) {
+      // Cập nhật thông tin hiện tại
+      finalRecord = { ...formData, updatedAt: new Date().toISOString() };
+      setSubmissions(prev => prev.map(item => item.id === formData.id ? finalRecord : item));
+      setSelectedSubmission(finalRecord);
+      
+      // Gửi dữ liệu cập nhật thật lên Google Sheets & Email
+      if (googleScriptUrl) {
+        showNotification("Đang truyền dữ liệu cập nhật về Google Workspace...", "info");
+        await sendDataToGoogleWorkspace({ ...finalRecord, action: "Cập nhật" });
+      }
+      
+      showNotification("Cập nhật hồ sơ tuyển sinh thành công!", "success");
+      setCurrentView('success');
+    } else {
+      // Tạo hồ sơ mới (Mã hóa đầu năm 2026)
+      const newId = `ML-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+      finalRecord = {
+        ...formData,
+        id: newId,
+        createdAt: new Date().toISOString().split('T')[0],
+        status: "Chờ duyệt"
+      };
+      setSubmissions(prev => [finalRecord, ...prev]);
+      setSelectedSubmission(finalRecord);
+      
+      // Gửi dữ liệu đăng ký mới lên Google Sheets & Email
+      if (googleScriptUrl) {
+        showNotification("Hệ thống đang đồng bộ gửi phiếu về email huongmocly@gmail.com...", "info");
+        const success = await sendDataToGoogleWorkspace({ ...finalRecord, action: "Đăng ký mới" });
+        if (success) {
+          showNotification("Đồng bộ thành công! Kiểm tra hòm thư huongmocly@gmail.com trong giây lát.", "success");
+        } else {
+          showNotification("Gửi lên Google Workspace thất bại. Hãy kiểm tra lại đường dẫn Web App trong cấu hình Admin!", "error");
+        }
+      } else {
+        showNotification("Lưu cục bộ thành công! (Chưa cấu hình Google Script URL để gửi email thật)", "info");
+      }
+      
+      setCurrentView('success');
+    }
+  };
+
+  const handleLookup = () => {
+    const found = submissions.find(item => item.id.toUpperCase() === searchCode.trim().toUpperCase() || item.registrantPhone === searchCode.trim());
+    if (found) {
+      setFormData(found);
+      setIsEditing(true);
+      setActiveStep(1);
+      setCurrentView('register');
+      showNotification("Tìm thấy hồ sơ! Bạn có thể chỉnh sửa và cập nhật.", "success");
+    } else {
+      showNotification("Không tìm thấy hồ sơ nào với mã số hoặc số điện thoại này!", "error");
+    }
+  };
+
+  const handleAdminLogin = (e) => {
+    e.preventDefault();
+    // Mật khẩu cập nhật theo yêu cầu: @Thmocly135
+    if (adminPassword === '@Thmocly135') {
+      setIsAdminLoggedIn(true);
+      setCurrentView('admin');
+      showNotification("Đăng nhập quyền Ban Tuyển Sinh thành công!", "success");
+    } else {
+      showNotification("Mật khẩu truy cập Ban Tuyển Sinh không chính xác!", "error");
+    }
+  };
+
+  const handleDeleteSubmission = (id) => {
+    if (confirm("Bạn có chắc chắn muốn xóa hồ sơ này?")) {
+      setSubmissions(prev => prev.filter(item => item.id !== id));
+      showNotification("Đã xóa hồ sơ tuyển sinh thành công!", "success");
+    }
+  };
+
+  const handleUpdateStatus = (id, newStatus) => {
+    setSubmissions(prev => prev.map(item => item.id === id ? { ...item, status: newStatus } : item));
+    showNotification(`Đã chuyển trạng thái hồ sơ thành: ${newStatus}`, "success");
+  };
+
+  const getFilteredSubmissions = () => {
+    return submissions.filter(item => {
+      const matchSearch = item.studentName.toLowerCase().includes(adminSearch.toLowerCase()) || 
+                          item.id.toLowerCase().includes(adminSearch.toLowerCase()) ||
+                          item.registrantPhone.includes(adminSearch);
+      const matchEthnic = filterEthnic === 'All' ? true : item.studentEthnic === filterEthnic;
+      return matchSearch && matchEthnic;
+    });
+  };
+
+  const printDocument = () => {
+    window.print();
+  };
+
+  // Tính năng quan trọng: Tải trực tiếp dưới dạng File Word (.doc) giống chuẩn file gốc
+  const downloadAsWord = (sub) => {
+    if (!sub) return;
+    
+    const docHtml = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8">
+        <title>PHIEU DANG KY DU TUYEN LOP 1</title>
+        <style>
+          @page {
+              size: A4;
+              margin: 2cm 2cm 2cm 3cm; /* Lề chuẩn: Trái 3cm, Trên/Dưới/Phải 2cm */
+          }
+          body {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 14pt;
+            line-height: 1.5;
+            text-align: justify;
+          }
+          .center { text-align: center; }
+          .bold { font-weight: bold; }
+          .italic { font-style: italic; }
+          .uppercase { text-transform: uppercase; }
+          .title-text {
+            text-align: center;
+            font-size: 15pt;
+            font-weight: bold;
+            margin-top: 10px;
+            margin-bottom: 5px;
+          }
+          p { margin: 6px 0; }
+        </style>
+      </head>
+      <body>
+        <div class="center">
+          <div class="bold uppercase" style="font-size: 14pt;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <div class="bold" style="font-size: 14pt; text-decoration: underline;">Độc lập - Tự do - Hạnh phúc</div>
+        </div>
+        <br/>
+        <div class="title-text">PHIẾU ĐĂNG KÝ DỰ TUYỂN VÀO HỌC LỚP 1</div>
+        <div class="center italic bold" style="margin-bottom: 15px;">Năm học: 2026 - 2027</div>
+        <div class="italic" style="margin-bottom: 15px;">Kính gửi :  Hội đồng tuyển sinh Trường Tiểu học Mộc Lỵ</div>
+
+        <p>Tên tôi là: ${sub.registrantName || "......................................................................................................"}</p>
+        <p>Cư trú tại: ${sub.registrantAddress || "......................................................................................................"}</p>
+        <p>Nghề nghiệp: ${sub.registrantJob || "........................................................................"} Số điện thoại: ${sub.registrantPhone || "....................................."}</p>
+        <p>Quan hệ với học sinh: ${sub.registrantRelation || "...................................................................................."}</p>
+
+        <p>Tôi xin đăng ký cho con/cháu: </p>
+        <p>Họ và tên học sinh: <span class="bold uppercase">${sub.studentName || "...................................................."}</span> Nam (Nữ): ${sub.studentGender}</p>
+        <p>Sinh ngày ${sub.studentBirthDay || "....."} tháng ${sub.studentBirthMonth || "....."} năm ${sub.studentBirthYear || "........."}</p>
+        <p>Nơi sinh: ${sub.studentBirthPlace || "......................................................................................................."}</p>
+        <p>Dân tộc: ${sub.studentEthnic || ".............................."}; Tôn giáo: ${sub.studentReligion || ".............................."}</p>
+        <p>Nơi thường trú: ${sub.studentPermanentAddress || "............................................................................................."}</p>
+        <p>Hiện đang cư trú tại: ${sub.studentCurrentAddress || "....................................................................................."}</p>
+        <p>Đã học mầm non tại trường: ${sub.studentPreschool || "..............................................................."}</p>
+
+        <p>1. Họ tên cha: ${sub.fatherName || "............................................"}; năm sinh ${sub.fatherBirthYear || "........."} , số căn cước công dân ${sub.fatherCcid || "..........................."}, ngày cấp ${sub.fatherCcidDate || ".................."} ; nơi cấp ${sub.fatherCcidPlace || ".................."}</p>
+        <p>điện thoại: ${sub.fatherPhone || "..................."} Nghề nghiệp ${sub.fatherJob || "................"}; nơi công tác: ${sub.fatherWorkplace || "............................................"}</p>
+        <p>Nơi thường trú: ${sub.fatherAddress || "......................................................................................................."}</p>
+
+        <p>2. Họ tên mẹ: ${sub.motherName || "............................................"}; năm sinh ${sub.motherBirthYear || "........."} , số căn cước công dân ${sub.motherCcid || "..........................."}, ngày cấp ${sub.motherCcidDate || ".................."} ; nơi cấp ${sub.motherCcidPlace || ".................."}</p>
+        <p>điện thoại: ${sub.motherPhone || "..................."} Nghề nghiệp ${sub.motherJob || "................"}; nơi công tác: ${sub.motherWorkplace || "............................................"}</p>
+        <p>Nơi thường trú: ${sub.motherAddress || "......................................................................................................."}</p>
+
+        <p>3. Họ tên người giám hộ (nếu có): ${sub.guardianName || "......................................."} năm sinh ${sub.guardianBirthYear || "........."}</p>
+        <p>số CCCD ${sub.guardianCcid || "....................................."} ngày cấp ${sub.guardianCcidDate || "..................."}; điện thoại: ${sub.guardianPhone || "..................."}</p>
+        <p>Nghề nghiệp ${sub.guardianJob || "................"}; nơi công tác: ${sub.guardianWorkplace || "............................................"}</p>
+        <p>Nơi thường trú: ${sub.guardianAddress || "......................................................................................................."}</p>
+
+        <br/>
+        <p>Xin đăng ký dự tuyển vào học lớp 1 năm học 2026-2027 tại Trường Tiểu học Mộc Lỵ, rất mong sự giúp đỡ, tạo điều kiện của Hội đồng tuyển sinh để cháu được nhập học tại nhà trường.</p>
+        <p>Tôi xin cam đoan: </p>
+        <p>- Những nội dung ghi trong phiếu đăng ký là đúng sự thật, nếu sai tôi xin chịu hoàn toàn trách nhiệm.</p>
+        <p>- Khi học sinh được vào học, gia đình xin chấp hành nghiêm chỉnh các nội quy, quy định của nhà trường, địa phương.</p>
+        <p>Xin trân trọng cảm ơn!</p>
+
+        <table style="width: 100%; border: none; margin-top: 20px;">
+          <tr>
+            <td style="width: 50%;"></td>
+            <td style="width: 50%; text-align: center; vertical-align: top;">
+              <div class="italic">Mộc Châu, ngày ${new Date().getDate() || "....."} tháng 7 năm 2026</div>
+              <div class="bold" style="margin-top: 5px;">NGƯỜI VIẾT PHIẾU ĐĂNG KÝ</div>
+              <div class="italic" style="margin-top: 2px;">(Ký, ghi rõ họ và tên)</div>
+              <br/><br/><br/><br/>
+              <div class="bold">${sub.registrantName || "...................................................."}</div>
+            </td>
+          </tr>
+        </table>
+
+        <div style="margin-top: 30px;">
+          <p>Lưu ý: </p>
+          <p style="margin-left: 20px;">- Trường hợp người viết phiếu đăng ký là người giám hộ thì phải cung cấp đầy đủ thông tin của cha và mẹ của học sinh (nếu có).</p>
+          <p style="margin-left: 20px;">- Trường hợp người viết phiếu đăng ký là cha/mẹ thì chỉ cần cung cấp thông tin của mẹ/cha của học sinh (nếu có).</p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Phieu_Dang_Ky_Lop1_${sub.studentName.replace(/\s+/g, '_')}_${sub.id}.doc`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showNotification("Đã tải tệp Word (.doc) thành công!", "success");
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col justify-between">
+      {/* THIẾT LẬP FONT CHỮ TOÀN CỤC TIMES NEW ROMAN */}
+      <style>{`
+        * {
+          font-family: 'Times New Roman', Times, serif !important;
+        }
+        @media print {
+          .print\\:hidden {
+            display: none !important;
+          }
+          body {
+            background-color: white !important;
+            color: black !important;
+          }
+        }
+      `}</style>
+
+      {/* Thông báo dạng Toast */}
+      {notification && (
+        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 p-4 rounded-lg shadow-xl text-white transition-all duration-300 transform translate-y-0 ${
+          notification.type === 'error' ? 'bg-red-600' : notification.type === 'info' ? 'bg-blue-600' : 'bg-green-600'
+        }`}>
+          {notification.type === 'error' ? <AlertCircle size={20} /> : <CheckCircle2 size={20} />}
+          <span className="font-semibold text-base">{notification.message}</span>
+        </div>
+      )}
+
+      {/* Header Trường (Cập nhật địa phương & niên khóa mới) */}
+      <header className="bg-emerald-800 text-white shadow-md print:hidden">
+        <div className="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="bg-white p-2 rounded-full text-emerald-800 shadow-inner">
+              <School size={36} className="stroke-[2.5]" />
+            </div>
+            <div className="text-center sm:text-left">
+              <h1 className="font-bold text-xl sm:text-2xl tracking-wide uppercase">Trường Tiểu học Mộc Lỵ</h1>
+              <p className="text-sm text-emerald-100 italic">Phường Mộc Sơn, Sơn La - Cổng Thông Tin Tuyển Sinh Trực Tuyến năm học 2026-2027</p>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button 
+              onClick={() => {
+                setCurrentView('home');
+                setIsEditing(false);
+                setFormData(initialFormState);
+              }}
+              className="px-4 py-2 text-base font-semibold rounded-md hover:bg-emerald-700 transition"
+            >
+              Trang Chủ
+            </button>
+            <button 
+              onClick={() => {
+                if (isAdminLoggedIn) {
+                  setCurrentView('admin');
+                } else {
+                  setCurrentView('admin_login');
+                }
+              }}
+              className="flex items-center gap-1.5 px-4 py-2 text-base font-semibold bg-emerald-600 rounded-md hover:bg-emerald-500 transition shadow"
+            >
+              <Lock size={15} />
+              Ban Tuyển Sinh
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-grow max-w-5xl w-full mx-auto p-4 md:p-6">
+        
+        {/* VIEW: HOME */}
+        {currentView === 'home' && (
+          <div className="py-8 animate-fadeIn">
+            {/* Banner chào mừng */}
+            <div className="bg-gradient-to-br from-emerald-800 to-teal-700 text-white rounded-2xl p-6 md:p-8 shadow-lg mb-8 text-center relative overflow-hidden">
+              <div className="absolute top-0 right-0 opacity-10 transform translate-x-12 -translate-y-12">
+                <School size={250} />
+              </div>
+              <h2 className="text-3xl md:text-4xl font-extrabold mb-3 leading-tight uppercase">ĐĂNG KÝ TUYỂN SINH VÀO LỚP 1</h2>
+              <p className="text-emerald-100 max-w-2xl mx-auto text-base md:text-lg leading-relaxed mb-6">
+                Chào mừng Quý phụ huynh đến với Cổng tuyển sinh trực tuyến của Trường Tiểu học Mộc Lỵ. Phụ huynh có thể đăng ký tuyển sinh mới trực tuyến cho niên khóa 2026-2027, tải phiếu in chuẩn và tự động cập nhật thông tin bằng mã số hồ sơ.
+              </p>
+              <div className="flex flex-wrap justify-center gap-4">
+                <button 
+                  onClick={() => {
+                    setFormData(initialFormState);
+                    setIsEditing(false);
+                    setActiveStep(1);
+                    setCurrentView('register');
+                  }}
+                  className="bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-bold px-6 py-3 rounded-xl shadow-lg transition transform hover:-translate-y-0.5 flex items-center gap-2 text-base"
+                >
+                  <Plus size={18} className="stroke-[2.5]" />
+                  Đăng Ký Tuyển Sinh Ngay
+                </button>
+                <button 
+                  onClick={() => setCurrentView('edit_lookup')}
+                  className="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-semibold px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2 text-base"
+                >
+                  <Edit size={18} />
+                  Cập Nhật Lại Thông Tin
+                </button>
+              </div>
+            </div>
+
+            {/* Trạng thái liên kết Hệ thống thực */}
+            <div className="mb-6">
+              {googleScriptUrl && (
+                <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-center gap-3">
+                  <div className="bg-green-600 text-white rounded-full p-2">
+                    <CheckCircle2 size={18} />
+                  </div>
+                  <div className="text-sm text-green-800">
+                    <strong>Hệ thống đã kích hoạt chế độ tự động hóa gửi thư thực tế!</strong> Mọi đăng ký mới sẽ được gửi trực tiếp đến <span className="underline font-bold">huongmocly@gmail.com</span> và tạo tệp trên Drive.
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Ba bước thực hiện tiện lợi */}
+            <div className="grid md:grid-cols-3 gap-6 mb-8">
+              <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex gap-4">
+                <div className="bg-emerald-50 text-emerald-800 p-3 h-12 w-12 rounded-lg flex items-center justify-center font-bold text-xl shrink-0">1</div>
+                <div>
+                  <h3 className="font-bold text-slate-800 mb-1 text-base">Điền hồ sơ</h3>
+                  <p className="text-slate-500 text-sm">Điền thông tin phụ huynh, học sinh nhanh chóng theo form 4 bước trực quan, chuẩn hóa Times New Roman.</p>
+                </div>
+              </div>
+              <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex gap-4">
+                <div className="bg-yellow-50 text-yellow-700 p-3 h-12 w-12 rounded-lg flex items-center justify-center font-bold text-xl shrink-0">2</div>
+                <div>
+                  <h3 className="font-bold text-slate-800 mb-1 text-base">Tải file Word / In</h3>
+                  <p className="text-slate-500 text-sm">Sau khi lưu, phụ huynh tải ngay file Word (.doc) chuẩn mẫu đơn của trường hoặc trực tiếp in bản cứng.</p>
+                </div>
+              </div>
+              <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex gap-4">
+                <div className="bg-teal-50 text-teal-800 p-3 h-12 w-12 rounded-lg flex items-center justify-center font-bold text-xl shrink-0">3</div>
+                <div>
+                  <h3 className="font-bold text-slate-800 mb-1 text-base">Cập nhật linh hoạt</h3>
+                  <p className="text-slate-500 text-sm">Dùng mã hồ sơ cá nhân để cập nhật thông tin bất cứ lúc nào trước khi thời hạn tuyển sinh kết thúc.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW: LOOKUP / EDIT FORM SEARCH */}
+        {currentView === 'edit_lookup' && (
+          <div className="max-w-md mx-auto py-12 animate-fadeIn">
+            <div className="bg-white rounded-2xl p-6 shadow-md border border-slate-100">
+              <button 
+                onClick={() => setCurrentView('home')}
+                className="text-emerald-800 hover:text-emerald-600 flex items-center gap-1.5 text-base font-semibold mb-6"
+              >
+                <ArrowLeft size={16} /> Quay lại trang chủ
+              </button>
+              <h2 className="text-xl font-bold text-slate-800 mb-2">Tìm kiếm hồ sơ của bạn</h2>
+              <p className="text-sm text-slate-500 mb-6">
+                Nhập <strong>Mã số hồ sơ tuyển sinh</strong> (ví dụ: ML-2026-XXXX) hoặc <strong>Số điện thoại của người viết phiếu</strong> để truy cập và cập nhật lại hoặc tải về.
+              </p>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Nhập Mã hồ sơ hoặc Số điện thoại</label>
+                  <div className="relative">
+                    <input 
+                      type="text" 
+                      value={searchCode}
+                      onChange={(e) => setSearchCode(e.target.value)}
+                      placeholder="Ví dụ: ML-2026-8841 hoặc 0912345..."
+                      className="w-full pl-10 pr-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm outline-none transition"
+                    />
+                    <Search className="absolute left-3.5 top-3.5 text-slate-400" size={18} />
+                  </div>
+                </div>
+
+                <button 
+                  onClick={handleLookup}
+                  className="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg text-sm transition shadow flex items-center justify-center gap-2"
+                >
+                  <Edit size={16} /> Truy cập và Chỉnh Sửa Hồ Sơ
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW: ADMIN LOGIN */}
+        {currentView === 'admin_login' && (
+          <div className="max-w-md mx-auto py-12 animate-fadeIn">
+            <div className="bg-white rounded-2xl p-6 shadow-md border border-slate-100">
+              <button 
+                onClick={() => setCurrentView('home')}
+                className="text-emerald-800 hover:text-emerald-600 flex items-center gap-1.5 text-base font-semibold mb-6"
+              >
+                <ArrowLeft size={16} /> Quay lại
+              </button>
+              <h2 className="text-xl font-bold text-slate-800 mb-2">Truy cập Ban tuyển sinh</h2>
+              <p className="text-sm text-slate-500 mb-6">Khu vực quản trị dành riêng cho cán bộ tuyển sinh trường Tiểu học Mộc Lỵ để duyệt hồ sơ và tải dữ liệu.</p>
+              
+              <form onSubmit={handleAdminLogin} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Mật khẩu ban tuyển sinh</label>
+                  <input 
+                    type="password" 
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="Nhập mật khẩu truy cập"
+                    className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                  />
+                </div>
+                <button 
+                  type="submit"
+                  className="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg text-sm transition shadow flex items-center justify-center gap-2"
+                >
+                  Đăng Nhập Hệ Thống
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW: REGISTER / EDIT FORM */}
+        {currentView === 'register' && (
+          <div className="bg-white rounded-2xl shadow-md border border-slate-100 overflow-hidden animate-fadeIn">
+            {/* Form Header */}
+            <div className="bg-slate-50 border-b border-slate-100 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+              <div>
+                <h2 className="font-bold text-slate-800 text-lg sm:text-xl flex items-center gap-2">
+                  <FileText className="text-emerald-800" />
+                  {isEditing ? `CẬP NHẬT HỒ SƠ: ${formData.id}` : "ĐĂNG KÝ TUYỂN SINH MỚI VÀO LỚP 1"}
+                </h2>
+                <p className="text-sm text-slate-500">Năm học: 2026 - 2027 | Kính gửi Hội đồng tuyển sinh TH Mộc Lỵ</p>
+              </div>
+              <span className="text-sm font-semibold px-2.5 py-1 rounded bg-yellow-100 text-yellow-800 border border-yellow-200">
+                Bước {activeStep} / 4
+              </span>
+            </div>
+
+            {/* Bước Tiến Trình Form */}
+            <div className="px-6 py-4 bg-emerald-50/50 border-b border-emerald-100 flex justify-between items-center text-sm overflow-x-auto whitespace-nowrap gap-4">
+              <span className={`font-bold pb-1 border-b-2 ${activeStep >= 1 ? 'text-emerald-800 border-emerald-800' : 'text-slate-400 border-transparent'}`}>
+                1. Người viết phiếu
+              </span>
+              <ChevronRight size={14} className="text-slate-400" />
+              <span className={`font-bold pb-1 border-b-2 ${activeStep >= 2 ? 'text-emerald-800 border-emerald-800' : 'text-slate-400 border-transparent'}`}>
+                2. Thông tin Học sinh
+              </span>
+              <ChevronRight size={14} className="text-slate-400" />
+              <span className={`font-bold pb-1 border-b-2 ${activeStep >= 3 ? 'text-emerald-800 border-emerald-800' : 'text-slate-400 border-transparent'}`}>
+                3. Thông tin Cha/Mẹ/Giám hộ
+              </span>
+              <ChevronRight size={14} className="text-slate-400" />
+              <span className={`font-bold pb-1 border-b-2 ${activeStep >= 4 ? 'text-emerald-800 border-emerald-800' : 'text-slate-400 border-transparent'}`}>
+                4. Cam đoan & Hoàn thành
+              </span>
+            </div>
+
+            {/* Nội dung Form */}
+            <form onSubmit={handleFormSubmit} className="p-6 space-y-6">
+              
+              {/* BƯỚC 1: THÔNG TIN NGƯỜI ĐĂNG KÝ */}
+              {activeStep === 1 && (
+                <div className="space-y-4 animate-slideIn">
+                  <div className="border-l-4 border-emerald-800 pl-3">
+                    <h3 className="font-bold text-slate-800 text-lg">Thông tin phụ huynh / Người viết đơn</h3>
+                    <p className="text-sm text-slate-400">Vui lòng điền thông tin của người đại diện làm hồ sơ đăng ký cho cháu.</p>
+                  </div>
+                  
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Họ và tên của tôi là <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="registrantName"
+                        value={formData.registrantName}
+                        onChange={handleInputChange}
+                        placeholder="Ví dụ: Nguyễn Văn Hùng"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Quan hệ với học sinh <span className="text-red-500">*</span></label>
+                      <select 
+                        name="registrantRelation"
+                        value={formData.registrantRelation}
+                        onChange={handleInputChange}
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition bg-white"
+                      >
+                        <option value="">-- Chọn quan hệ --</option>
+                        <option value="Bố">Bố</option>
+                        <option value="Mẹ">Mẹ</option>
+                        <option value="Ông/Bà">Ông/Bà</option>
+                        <option value="Người giám hộ">Người giám hộ</option>
+                        <option value="Khác">Quan hệ khác</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nghề nghiệp của tôi</label>
+                      <input 
+                        type="text" 
+                        name="registrantJob"
+                        value={formData.registrantJob}
+                        onChange={handleInputChange}
+                        placeholder="Nghề nghiệp hiện tại"
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Số điện thoại liên hệ <span className="text-red-500">*</span></label>
+                      <input 
+                        type="tel" 
+                        name="registrantPhone"
+                        value={formData.registrantPhone}
+                        onChange={handleInputChange}
+                        placeholder="Số điện thoại di động chính xác"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Hiện cư trú tại <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="registrantAddress"
+                        value={formData.registrantAddress}
+                        onChange={handleInputChange}
+                        placeholder="Ghi rõ: Tổ dân phố, phường, tỉnh Sơn La"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* BƯỚC 2: THÔNG TIN HỌC SINH */}
+              {activeStep === 2 && (
+                <div className="space-y-4 animate-slideIn">
+                  <div className="border-l-4 border-emerald-800 pl-3">
+                    <h3 className="font-bold text-slate-800 text-lg">Thông tin học sinh đăng ký dự tuyển</h3>
+                    <p className="text-sm text-slate-400">Vui lòng điền thông tin khai sinh chính xác của bé chuẩn bị vào lớp 1.</p>
+                  </div>
+
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Họ và tên học sinh <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentName"
+                        value={formData.studentName}
+                        onChange={handleInputChange}
+                        placeholder="Chữ in hoa: NGUYỄN MINH KHANG"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Giới tính <span className="text-red-500">*</span></label>
+                      <div className="flex gap-4 mt-2">
+                        <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                          <input 
+                            type="radio" 
+                            name="studentGender" 
+                            value="Nam" 
+                            checked={formData.studentGender === 'Nam'} 
+                            onChange={handleInputChange}
+                            className="text-emerald-800 focus:ring-emerald-500"
+                          />
+                          Nam
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                          <input 
+                            type="radio" 
+                            name="studentGender" 
+                            value="Nữ" 
+                            checked={formData.studentGender === 'Nữ'} 
+                            onChange={handleInputChange}
+                            className="text-emerald-800 focus:ring-emerald-500"
+                          />
+                          Nữ
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Sinh Ngày <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentBirthDay"
+                        value={formData.studentBirthDay}
+                        onChange={handleInputChange}
+                        placeholder="Ví dụ: 15"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tháng <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentBirthMonth"
+                        value={formData.studentBirthMonth}
+                        onChange={handleInputChange}
+                        placeholder="Ví dụ: 08"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Năm sinh <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentBirthYear"
+                        value={formData.studentBirthYear}
+                        onChange={handleInputChange}
+                        placeholder="Mặc định: 2020"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+
+                    <div className="md:col-span-3">
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nơi sinh (theo giấy khai sinh) <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentBirthPlace"
+                        value={formData.studentBirthPlace}
+                        onChange={handleInputChange}
+                        placeholder="Ví dụ: Bệnh viện đa khoa tỉnh Sơn La"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Dân tộc <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentEthnic"
+                        value={formData.studentEthnic}
+                        onChange={handleInputChange}
+                        placeholder="Kinh, Thái, Mông, v.v."
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tôn giáo <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentReligion"
+                        value={formData.studentReligion}
+                        onChange={handleInputChange}
+                        placeholder="Không hoặc ghi rõ tôn giáo"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Học mầm non tại trường nào? <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentPreschool"
+                        value={formData.studentPreschool}
+                        onChange={handleInputChange}
+                        placeholder="Trường MN Mộc Sơn, MN Mộc Lỵ..."
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+
+                    <div className="md:col-span-3">
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nơi thường trú (Theo sổ hộ khẩu/hồ sơ cư trú) <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentPermanentAddress"
+                        value={formData.studentPermanentAddress}
+                        onChange={handleInputChange}
+                        placeholder="Số nhà, tổ dân phố, phường, tỉnh Sơn La"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                    <div className="md:col-span-3">
+                      <label className="block text-sm font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nơi đang cư trú hiện tại <span className="text-red-500">*</span></label>
+                      <input 
+                        type="text" 
+                        name="studentCurrentAddress"
+                        value={formData.studentCurrentAddress}
+                        onChange={handleInputChange}
+                        placeholder="Nhập địa chỉ gia đình đang sinh sống hiện nay"
+                        required
+                        className="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none transition"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* BƯỚC 3: THÔNG TIN CHA, MẸ & NGƯỜI GIÁM HỘ */}
+              {activeStep === 3 && (
+                <div className="space-y-6 animate-slideIn">
+                  <div className="border-l-4 border-emerald-800 pl-3">
+                    <h3 className="font-bold text-slate-800 text-lg">Thông tin thành viên gia đình</h3>
+                    <p className="text-sm text-slate-400">Điền đầy đủ thông tin của Cha, Mẹ hoặc Người giám hộ hợp pháp.</p>
+                  </div>
+
+                  {/* THÔNG TIN CHA */}
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h4 className="font-bold text-base text-emerald-800 mb-3 flex items-center gap-2">
+                      <span className="bg-emerald-800 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">1</span>
+                      Thông tin của Bố (Cha)
+                    </h4>
+                    <div className="grid md:grid-cols-4 gap-3">
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Họ và tên cha</label>
+                        <input 
+                          type="text" 
+                          name="fatherName" 
+                          value={formData.fatherName} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Năm sinh</label>
+                        <input 
+                          type="text" 
+                          name="fatherBirthYear" 
+                          value={formData.fatherBirthYear} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Số điện thoại</label>
+                        <input 
+                          type="tel" 
+                          name="fatherPhone" 
+                          value={formData.fatherPhone} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Số CCCD</label>
+                        <input 
+                          type="text" 
+                          name="fatherCcid" 
+                          value={formData.fatherCcid} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Ngày cấp</label>
+                        <input 
+                          type="text" 
+                          name="fatherCcidDate" 
+                          value={formData.fatherCcidDate} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Nơi cấp</label>
+                        <input 
+                          type="text" 
+                          name="fatherCcidPlace" 
+                          value={formData.fatherCcidPlace} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Nghề nghiệp</label>
+                        <input 
+                          type="text" 
+                          name="fatherJob" 
+                          value={formData.fatherJob} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div className="md:col-span-3">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Nơi công tác</label>
+                        <input 
+                          type="text" 
+                          name="fatherWorkplace" 
+                          value={formData.fatherWorkplace} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div className="md:col-span-4">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Nơi thường trú</label>
+                        <input 
+                          type="text" 
+                          name="fatherAddress" 
+                          value={formData.fatherAddress} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* THÔNG TIN MẸ */}
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h4 className="font-bold text-base text-emerald-800 mb-3 flex items-center gap-2">
+                      <span className="bg-emerald-800 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">2</span>
+                      Thông tin của Mẹ
+                    </h4>
+                    <div className="grid md:grid-cols-4 gap-3">
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Họ và tên mẹ</label>
+                        <input 
+                          type="text" 
+                          name="motherName" 
+                          value={formData.motherName} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Năm sinh</label>
+                        <input 
+                          type="text" 
+                          name="motherBirthYear" 
+                          value={formData.motherBirthYear} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Số điện thoại</label>
+                        <input 
+                          type="tel" 
+                          name="motherPhone" 
+                          value={formData.motherPhone} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Số CCCD</label>
+                        <input 
+                          type="text" 
+                          name="motherCcid" 
+                          value={formData.motherCcid} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Ngày cấp</label>
+                        <input 
+                          type="text" 
+                          name="motherCcidDate" 
+                          value={formData.motherCcidDate} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Nơi cấp</label>
+                        <input 
+                          type="text" 
+                          name="motherCcidPlace" 
+                          value={formData.motherCcidPlace} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Nghề nghiệp</label>
+                        <input 
+                          type="text" 
+                          name="motherJob" 
+                          value={formData.motherJob} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div className="md:col-span-3">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Nơi công tác</label>
+                        <input 
+                          type="text" 
+                          name="motherWorkplace" 
+                          value={formData.motherWorkplace} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div className="md:col-span-4">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Nơi thường trú</label>
+                        <input 
+                          type="text" 
+                          name="motherAddress" 
+                          value={formData.motherAddress} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* THÔNG TIN NGƯỜI GIÁM HỘ (NẾU CÓ) */}
+                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h4 className="font-bold text-base text-slate-700 mb-3 flex items-center gap-2">
+                      <span className="bg-slate-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">3</span>
+                      Thông tin Người giám hộ (Chỉ điền nếu không ở cùng cha mẹ)
+                    </h4>
+                    <div className="grid md:grid-cols-4 gap-3">
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Họ và tên người giám hộ</label>
+                        <input 
+                          type="text" 
+                          name="guardianName" 
+                          value={formData.guardianName} 
+                          onChange={handleInputChange}
+                          placeholder="Nếu có"
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Năm sinh</label>
+                        <input 
+                          type="text" 
+                          name="guardianBirthYear" 
+                          value={formData.guardianBirthYear} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Số điện thoại</label>
+                        <input 
+                          type="tel" 
+                          name="guardianPhone" 
+                          value={formData.guardianPhone} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Số CCCD</label>
+                        <input 
+                          type="text" 
+                          name="guardianCcid" 
+                          value={formData.guardianCcid} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Ngày cấp</label>
+                        <input 
+                          type="text" 
+                          name="guardianCcidDate" 
+                          value={formData.guardianCcidDate} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-500 uppercase">Nơi cấp</label>
+                        <input 
+                          type="text" 
+                          name="guardianCcidPlace" 
+                          value={formData.guardianCcidPlace} 
+                          onChange={handleInputChange}
+                          className="w-full px-3 py-2 rounded border border-slate-300 text-sm focus:ring-1 focus:ring-emerald-500 outline-none" 
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* BƯỚC 4: XÁC NHẬN CAM ĐOAN */}
+              {activeStep === 4 && (
+                <div className="space-y-4 animate-slideIn">
+                  <div className="border-l-4 border-emerald-800 pl-3">
+                    <h3 className="font-bold text-slate-800 text-lg">Cam đoan & Hoàn tất gửi hồ sơ</h3>
+                    <p className="text-sm text-slate-400">Vui lòng đọc kỹ nội dung cam đoan của trường trước khi hoàn tất đăng ký.</p>
+                  </div>
+
+                  <div className="bg-amber-50 rounded-xl p-5 border border-amber-200 text-slate-700 text-base leading-relaxed space-y-3">
+                    <p className="font-bold text-amber-900">TÔI XIN CAM ĐOAN:</p>
+                    <div className="flex gap-2 items-start">
+                      <span className="font-bold text-amber-800 text-lg leading-none">✓</span>
+                      <p>Những nội dung ghi trong phiếu đăng ký là hoàn toàn đúng sự thật, nếu sai tôi xin chịu mọi trách nhiệm trước nhà trường và pháp luật.</p>
+                    </div>
+                    <div className="flex gap-2 items-start">
+                      <span className="font-bold text-amber-800 text-lg leading-none">✓</span>
+                      <p>Khi học sinh được tiếp nhận vào học tại Trường Tiểu học Mộc Lỵ, gia đình cam kết nghiêm túc chấp hành mọi nội quy, quy định của nhà trường và địa phương đề ra.</p>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-lg flex items-center gap-3">
+                    <div className="bg-emerald-800 text-white rounded-full p-2">
+                      <Mail size={16} />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-emerald-900">Tự động xuất tệp tin tuyển sinh và lưu trữ</p>
+                      <p className="text-xs text-emerald-700">Dữ liệu được chuẩn bị sẵn để bạn in trực tiếp hoặc tải file Word chuẩn (.doc) ngay tại bước tiếp theo.</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Thanh điều hướng chân đơn */}
+              <div className="flex justify-between items-center border-t border-slate-100 pt-6 mt-6">
+                {activeStep > 1 ? (
+                  <button 
+                    type="button" 
+                    onClick={prevStep}
+                    className="px-4 py-2 text-sm font-semibold border border-slate-300 rounded-lg hover:bg-slate-50 transition flex items-center gap-1"
+                  >
+                    Quay lại
+                  </button>
+                ) : (
+                  <button 
+                    type="button" 
+                    onClick={() => setCurrentView('home')}
+                    className="px-4 py-2 text-sm font-semibold border border-slate-300 rounded-lg hover:bg-slate-50 transition"
+                  >
+                    Hủy bỏ
+                  </button>
+                )}
+
+                {activeStep < 4 ? (
+                  <button 
+                    type="button" 
+                    onClick={nextStep}
+                    className="px-5 py-2.5 bg-emerald-800 hover:bg-emerald-700 text-white font-bold text-sm rounded-lg shadow-md transition flex items-center gap-1"
+                  >
+                    Tiếp tục <ChevronRight size={16} />
+                  </button>
+                ) : (
+                  <button 
+                    type="submit"
+                    disabled={isSendingToGoogle}
+                    className="px-6 py-3 bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-extrabold text-sm rounded-lg shadow-lg transition transform hover:-translate-y-0.5 flex items-center gap-2 disabled:opacity-50"
+                  >
+                    {isSendingToGoogle ? (
+                      <>
+                        <RefreshCw className="animate-spin" size={18} />
+                        Đang đồng bộ gửi...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={18} className="stroke-[2.5]" />
+                        {isEditing ? "CẬP NHẬT HỒ SƠ" : "XÁC NHẬN & GỬI PHIẾU"}
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* VIEW: SUCCESS / REGISTRATION DONE */}
+        {currentView === 'success' && selectedSubmission && (
+          <div className="max-w-2xl mx-auto py-8 animate-fadeIn">
+            <div className="bg-white rounded-2xl p-6 md:p-8 shadow-lg border border-slate-100 text-center space-y-6">
+              <div className="w-16 h-16 bg-emerald-100 text-emerald-800 rounded-full flex items-center justify-center mx-auto shadow-inner">
+                <CheckCircle2 size={36} className="stroke-[2.5]" />
+              </div>
+              
+              <div>
+                <h2 className="text-2xl font-black text-slate-800 mb-2">Đăng Ký Thành Công!</h2>
+                <p className="text-base text-slate-500">Mẫu đăng ký tuyển sinh của học sinh <strong className="text-slate-800 font-bold">{selectedSubmission.studentName}</strong> đã được lưu trữ an toàn.</p>
+              </div>
+
+              {/* Mã số hồ sơ cá nhân để cập nhật */}
+              <div className="bg-slate-50 border border-slate-200 p-5 rounded-2xl max-w-md mx-auto space-y-2">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest block">Mã số hồ sơ cá nhân của bạn</span>
+                <strong className="text-3xl font-black text-emerald-800 tracking-wider block">{selectedSubmission.id}</strong>
+                <p className="text-xs text-slate-500">Hãy lưu trữ kỹ mã số này. Phụ huynh có thể nhập mã này tại trang chủ để cập nhật hoặc sửa lại toàn bộ thông tin đăng ký bất kỳ lúc nào.</p>
+              </div>
+
+              {/* Hành động tải hoặc in trực tiếp */}
+              <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 text-left max-w-md mx-auto space-y-3">
+                <div className="flex gap-2.5">
+                  <FileText className="text-emerald-800 shrink-0" size={20} />
+                  <div className="text-sm text-emerald-950">
+                    <p className="font-bold">Đã sẵn sàng File in ấn và tải về:</p>
+                    <p className="text-xs text-slate-600 mt-1">Hệ thống đã tự động định dạng phiếu dạng chuẩn quốc gia trên phông chữ **Times New Roman**.</p>
+                  </div>
+                </div>
+                <div className="flex gap-2 pt-1.5 border-t border-emerald-100">
+                  <button 
+                    onClick={() => downloadAsWord(selectedSubmission)}
+                    className="flex-1 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold py-2 rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition"
+                  >
+                    <Download size={14} /> Tải File Word (.doc)
+                  </button>
+                  <button 
+                    onClick={() => {
+                      setCurrentView('print_preview');
+                    }}
+                    className="flex-1 bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-bold py-2 rounded-lg flex items-center justify-center gap-1.5 shadow-sm transition"
+                  >
+                    <Printer size={14} /> Xem & In Phiếu
+                  </button>
+                </div>
+              </div>
+
+              {/* Điều hướng khác */}
+              <div className="pt-2 border-t border-slate-100">
+                <button 
+                  onClick={() => {
+                    setCurrentView('home');
+                    setFormData(initialFormState);
+                  }}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-5 py-2.5 rounded-lg transition"
+                >
+                  Về trang chủ
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW: PRINT PREVIEW / SIMULATED GOOGLE DOC VIEW */}
+        {currentView === 'print_preview' && selectedSubmission && (
+          <div className="max-w-4xl mx-auto py-6 animate-fadeIn">
+            {/* Thanh điều khiển trên cùng (Ẩn khi in ấn thực tế bằng CSS @media print) */}
+            <div className="bg-slate-800 text-white rounded-t-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden">
+              <span className="text-sm font-bold flex items-center gap-1.5">
+                <FileText size={15} className="text-yellow-400" />
+                Đơn tuyển sinh lớp 1: {selectedSubmission.id} (Font: Times New Roman)
+              </span>
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => downloadAsWord(selectedSubmission)}
+                  className="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded flex items-center gap-1.5 transition"
+                >
+                  <Download size={15} /> Tải File Word (.doc)
+                </button>
+                <button 
+                  onClick={printDocument}
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded flex items-center gap-1.5 transition"
+                >
+                  <Printer size={15} /> In Phiếu Này (Hoặc Xuất PDF)
+                </button>
+                <button 
+                  onClick={() => {
+                    if (isAdminLoggedIn) {
+                      setCurrentView('admin');
+                    } else {
+                      setCurrentView('success');
+                    }
+                  }}
+                  className="bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs sm:text-sm font-bold px-3 py-2 rounded transition"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+
+            {/* Văn bản Phiếu Đăng Ký Chuẩn - Định dạng y hệt tệp DOCX thực tế (Cập nhật năm học 2026-2027) */}
+            <div id="print-area-element" className="bg-white shadow-lg font-serif text-slate-950 border border-slate-200 min-h-[1100px] leading-relaxed relative print:border-none print:shadow-none print:p-0 print:m-0" style={{ paddingLeft: '3cm', paddingRight: '2cm', paddingTop: '2cm', paddingBottom: '2cm', textAlign: 'justify', fontSize: '14pt', lineHeight: '1.5' }}>
+              
+              {/* Quốc hiệu tiêu ngữ */}
+              <div className="text-center space-y-1 mb-8">
+                <h4 className="font-bold uppercase" style={{ fontSize: '14pt' }}>CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</h4>
+                <h5 className="font-bold tracking-wider border-b border-black w-64 mx-auto pb-1.5" style={{ fontSize: '14pt' }}>Độc lập - Tự do - Hạnh phúc</h5>
+              </div>
+
+              {/* Tên tiêu đề */}
+              <div className="text-center space-y-1 mb-6">
+                <h3 className="font-bold" style={{ fontSize: '15pt' }}>PHIẾU ĐĂNG KÝ DỰ TUYỂN VÀO HỌC LỚP 1</h3>
+                <p className="italic font-bold">Năm học: 2026 - 2027</p>
+              </div>
+
+              {/* Kính gửi */}
+              <p className="mb-4 italic">Kính gửi : Hội đồng tuyển sinh Trường Tiểu học Mộc Lỵ</p>
+
+              {/* Thông tin chi tiết */}
+              <div className="space-y-2">
+                <p>Tên tôi là: {selectedSubmission.registrantName || "......................................................................................................"}</p>
+                <p>Cư trú tại: {selectedSubmission.registrantAddress || "......................................................................................................"}</p>
+                <p>Nghề nghiệp: {selectedSubmission.registrantJob || "..........................................................."} Số điện thoại: {selectedSubmission.registrantPhone || "..........................................................."}</p>
+                <p>Quan hệ với học sinh: {selectedSubmission.registrantRelation || "...................................................................................."}</p>
+                
+                <p className="pt-2">Tôi xin đăng ký cho con/cháu:</p>
+                
+                <p>Họ và tên học sinh: <span className="uppercase font-bold">{selectedSubmission.studentName}</span> Nam (Nữ): {selectedSubmission.studentGender}</p>
+
+                <p>Sinh ngày {selectedSubmission.studentBirthDay || "....."} tháng {selectedSubmission.studentBirthMonth || "....."} năm {selectedSubmission.studentBirthYear || "........."}</p>
+                <p>Nơi sinh: {selectedSubmission.studentBirthPlace || "......................................................................................................."}</p>
+                
+                <p>Dân tộc: {selectedSubmission.studentEthnic || "..........................................................."}; Tôn giáo: {selectedSubmission.studentReligion || "..........................................................."}</p>
+
+                <p>Nơi thường trú: {selectedSubmission.studentPermanentAddress || "............................................................................................."}</p>
+                <p>Hiện đang cư trú tại: {selectedSubmission.studentCurrentAddress || "....................................................................................."}</p>
+                <p>Đã học mầm non tại trường: {selectedSubmission.studentPreschool || "........................................................................"}</p>
+
+                {/* THÔNG TIN BỐ */}
+                <div className="mt-4 space-y-2">
+                  <p>1. Họ tên cha: {selectedSubmission.fatherName || "............................................"}; năm sinh {selectedSubmission.fatherBirthYear || "........."} , số căn cước công dân {selectedSubmission.fatherCcid || ".............................."}, ngày cấp {selectedSubmission.fatherCcidDate || "...................."} ; nơi cấp {selectedSubmission.fatherCcidPlace || "...................."}</p>
+                  <p>điện thoại: {selectedSubmission.fatherPhone || "..................."} Nghề nghiệp {selectedSubmission.fatherJob || "................"}; nơi công tác: {selectedSubmission.fatherWorkplace || "................"}</p>
+                  <p>Nơi thường trú: {selectedSubmission.fatherAddress || "......................................................................................................."}</p>
+                </div>
+
+                {/* THÔNG TIN MẸ */}
+                <div className="mt-4 space-y-2">
+                  <p>2. Họ tên mẹ: {selectedSubmission.motherName || "............................................"}; năm sinh {selectedSubmission.motherBirthYear || "........."} , số căn cước công dân {selectedSubmission.motherCcid || ".............................."}, ngày cấp {selectedSubmission.motherCcidDate || "...................."} ; nơi cấp {selectedSubmission.motherCcidPlace || "...................."}</p>
+                  <p>điện thoại: {selectedSubmission.motherPhone || "..................."} Nghề nghiệp {selectedSubmission.motherJob || "................"}; nơi công tác: {selectedSubmission.motherWorkplace || "................"}</p>
+                  <p>Nơi thường trú: {selectedSubmission.motherAddress || "......................................................................................................."}</p>
+                </div>
+
+                {/* THÔNG TIN GIÁM HỘ (NẾU CÓ) */}
+                <div className="mt-4 space-y-2">
+                  <p>3. Họ tên người giám hộ (nếu có): {selectedSubmission.guardianName || "......................................."} năm sinh {selectedSubmission.guardianBirthYear || "........."}</p>
+                  <p>số CCCD {selectedSubmission.guardianCcid || ".............................."} ngày cấp {selectedSubmission.guardianCcidDate || "...................."}; điện thoại: {selectedSubmission.guardianPhone || "..................."}</p>
+                  <p>Nghề nghiệp {selectedSubmission.guardianJob || "................"}; nơi công tác: {selectedSubmission.guardianWorkplace || "................"}</p>
+                  <p>Nơi thường trú: {selectedSubmission.guardianAddress || "......................................................................................................."}</p>
+                </div>
+
+                {/* Nguyện vọng & Cam đoan */}
+                <p className="pt-4 text-justify">Xin đăng ký dự tuyển vào học lớp 1 năm học 2026-2027 tại Trường Tiểu học Mộc Lỵ, rất mong sự giúp đỡ, tạo điều kiện của Hội đồng tuyển sinh để cháu được nhập học tại nhà trường.</p>
+                
+                <p>Tôi xin cam đoan:</p>
+                <div className="pl-4 space-y-1">
+                  <p>- Những nội dung ghi trong phiếu đăng ký là đúng sự thật, nếu sai tôi xin chịu hoàn toàn trách nhiệm.</p>
+                  <p>- Khi học sinh được vào học, gia đình xin chấp hành nghiêm chỉnh các nội quy, quy định của nhà trường, địa phương.</p>
+                </div>
+
+                <p className="pt-2">Xin trân trọng cảm ơn!</p>
+
+                {/* Ký tên ngày tháng */}
+                <div className="pt-8 flex justify-end">
+                  <div className="text-center w-72 space-y-1">
+                    <p className="italic">Mộc Châu, ngày {new Date().getDate()} tháng 7 năm 2026</p>
+                    <p className="font-bold uppercase">NGƯỜI VIẾT PHIẾU ĐĂNG KÝ</p>
+                    <p className="italic">(Ký, ghi rõ họ và tên)</p>
+                    <p className="pt-20 font-bold">{selectedSubmission.registrantName || ""}</p>
+                  </div>
+                </div>
+                
+                {/* Lưu ý */}
+                <div className="pt-8 space-y-1">
+                  <p>Lưu ý:</p>
+                  <p className="pl-4">- Trường hợp người viết phiếu đăng ký là người giám hộ thì phải cung cấp đầy đủ thông tin của cha và mẹ của học sinh (nếu có).</p>
+                  <p className="pl-4">- Trường hợp người viết phiếu đăng ký là cha/mẹ thì chỉ cần cung cấp thông tin của mẹ/cha của học sinh (nếu có).</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* VIEW: ADMIN PANEL */}
+        {currentView === 'admin' && (
+          <div className="space-y-6 animate-fadeIn">
+            {/* Header Thống Kê Admin */}
+            <div className="bg-white rounded-xl p-5 border border-slate-100 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                  <Settings className="text-emerald-800" />
+                  Hệ Thống Quản Lý Tuyển Sinh Lớp 1 - Trường TH Mộc Lỵ
+                </h2>
+                <p className="text-sm text-slate-500">Xem danh sách, tìm kiếm, sửa đổi, xuất báo cáo và cấu hình liên kết truyền dữ liệu thực tế.</p>
+              </div>
+              <div className="flex gap-2 shrink-0">
+                <button 
+                  onClick={() => {
+                    setFilterEthnic('All');
+                    setAdminSearch('');
+                    showNotification("Đã đồng bộ làm mới dữ liệu!", "success");
+                  }}
+                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold px-3 py-2 rounded-lg flex items-center gap-1"
+                >
+                  <RefreshCw size={14} /> Làm mới
+                </button>
+                <button 
+                  onClick={() => {
+                    setIsAdminLoggedIn(false);
+                    setCurrentView('home');
+                    showNotification("Đã đăng xuất hệ thống admin!", "success");
+                  }}
+                  className="bg-red-50 hover:bg-red-100 text-red-700 text-sm font-bold px-3 py-2 rounded-lg"
+                >
+                  Đăng xuất
+                </button>
+              </div>
+            </div>
+
+            {/* CẤU HÌNH LIÊN KẾT GOOGLE WORKSPACE (GIÚP GỬI EMAIL THẬT) */}
+            <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+              <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                <Link2 className="text-emerald-800" />
+                Cấu hình kết nối Google Workspace (Nhận email & Google Doc thực tế)
+              </h3>
+              <p className="text-sm text-slate-500 mb-4 leading-relaxed">
+                Để nhận được kết quả gửi trực tiếp về email <strong className="text-emerald-800">huongmocly@gmail.com</strong> và tự động kết xuất tệp Google Doc cá nhân trên Drive của bạn, hãy dán liên kết <strong>Web App URL</strong> (sau khi triển khai Google Apps Script) vào ô dưới đây:
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input 
+                  type="text"
+                  value={googleScriptUrl}
+                  onChange={(e) => setGoogleScriptUrl(e.target.value)}
+                  placeholder="Dán link Web App URL của bạn tại đây (Ví dụ: https://script.google.com/macros/s/.../exec)"
+                  className="flex-grow px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 text-sm outline-none font-mono"
+                />
+                <button 
+                  onClick={() => {
+                    if (googleScriptUrl) {
+                      showNotification("Đã lưu và kích hoạt cấu hình kết nối thực tế!", "success");
+                    } else {
+                      showNotification("Đã ngắt liên kết. Hệ thống chuyển về chế độ chạy thử nghiệm độc lập.", "info");
+                    }
+                  }}
+                  className="bg-emerald-800 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2"
+                >
+                  <Send size={15} /> Lưu Cấu Hình
+                </button>
+              </div>
+              <div className="mt-3 text-xs text-slate-400">
+                * Xem hướng dẫn triển khai tạo link Web App này chi tiết trong tệp <strong className="underline">google_workspace_guide.md</strong> ở cột bên trái của bạn.
+              </div>
+            </div>
+
+            {/* Thẻ Thống Kê Số Liệu */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-white p-4 rounded-xl shadow-xs border border-slate-100">
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Tổng số hồ sơ</p>
+                <strong className="text-2xl font-black text-slate-800">{submissions.length}</strong>
+                <p className="text-xs text-slate-400 mt-1">Đăng ký trực tuyến</p>
+              </div>
+              <div className="bg-emerald-50 p-4 rounded-xl shadow-xs border border-emerald-100">
+                <p className="text-xs font-bold text-emerald-600 uppercase tracking-wider">Hồ sơ đã duyệt</p>
+                <strong className="text-2xl font-black text-emerald-800">{submissions.filter(i => i.status === 'Đã duyệt').length}</strong>
+                <p className="text-xs text-emerald-600 mt-1">Sẵn sàng nhập học</p>
+              </div>
+              <div className="bg-yellow-50 p-4 rounded-xl shadow-xs border border-yellow-100">
+                <p className="text-xs font-bold text-yellow-700 uppercase tracking-wider">Chờ xét duyệt</p>
+                <strong className="text-2xl font-black text-yellow-800">{submissions.filter(i => i.status === 'Chờ duyệt').length}</strong>
+                <p className="text-xs text-yellow-700 mt-1">Cần đối chiếu bản sao</p>
+              </div>
+              <div className="bg-teal-50 p-4 rounded-xl shadow-xs border border-teal-100">
+                <p className="text-xs font-bold text-teal-700 uppercase tracking-wider">Phân bổ Nam/Nữ</p>
+                <strong className="text-lg font-black text-teal-800">
+                  {submissions.filter(i => i.studentGender === 'Nam').length} Nam - {submissions.filter(i => i.studentGender === 'Nữ').length} Nữ
+                </strong>
+                <p className="text-xs text-teal-600 mt-1">Phân bổ học sinh</p>
+              </div>
+            </div>
+
+            {/* Bảng tìm kiếm và bộ lọc */}
+            <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+              <div className="p-4 bg-slate-50 border-b border-slate-100 flex flex-col md:flex-row gap-3 justify-between items-center">
+                {/* Thanh tìm kiếm */}
+                <div className="relative w-full md:max-w-md">
+                  <input 
+                    type="text" 
+                    value={adminSearch}
+                    onChange={(e) => setAdminSearch(e.target.value)}
+                    placeholder="Tìm tên học sinh, số ĐT, mã hồ sơ..."
+                    className="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-emerald-500 outline-none"
+                  />
+                  <Search className="absolute left-3 top-2.5 text-slate-400" size={14} />
+                </div>
+
+                {/* Bộ lọc Dân tộc */}
+                <div className="flex items-center gap-2 w-full md:w-auto justify-end">
+                  <span className="text-xs font-semibold text-slate-500 shrink-0">Dân tộc:</span>
+                  <select 
+                    value={filterEthnic}
+                    onChange={(e) => setFilterEthnic(e.target.value)}
+                    className="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white focus:ring-1 focus:ring-emerald-500 outline-none"
+                  >
+                    <option value="All">Tất cả dân tộc</option>
+                    <option value="Kinh">Kinh</option>
+                    <option value="Thái">Thái</option>
+                    <option value="Mông">Mông</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Bảng Dữ Liệu Hồ Sơ */}
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100/70 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
+                      <th className="p-3">Mã hồ sơ</th>
+                      <th className="p-3">Họ tên Học sinh</th>
+                      <th className="p-3">Giới tính</th>
+                      <th className="p-3">Ngày sinh</th>
+                      <th className="p-3">Người đăng ký & SĐT</th>
+                      <th className="p-3">Trạng thái</th>
+                      <th className="p-3 text-right">Hành động tải / duyệt</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-700">
+                    {getFilteredSubmissions().length > 0 ? (
+                      getFilteredSubmissions().map(item => (
+                        <tr key={item.id} className="hover:bg-slate-50/80 transition">
+                          <td className="p-3 font-bold text-emerald-800">{item.id}</td>
+                          <td className="p-3">
+                            <span className="font-bold block text-slate-900">{item.studentName}</span>
+                            <span className="text-xs text-slate-400">Dân tộc: {item.studentEthnic} | {item.studentReligion}</span>
+                          </td>
+                          <td className="p-3">
+                            <span className={`px-2 py-0.5 rounded-full font-semibold text-xs ${
+                              item.studentGender === 'Nam' ? 'bg-blue-50 text-blue-800' : 'bg-pink-50 text-pink-800'
+                            }`}>{item.studentGender}</span>
+                          </td>
+                          <td className="p-3">{item.studentBirthDay}/{item.studentBirthMonth}/{item.studentBirthYear}</td>
+                          <td className="p-3">
+                            <span className="font-medium block">{item.registrantName}</span>
+                            <span className="text-xs text-slate-400">({item.registrantRelation}) - {item.registrantPhone}</span>
+                          </td>
+                          <td className="p-3">
+                            <span className={`px-2 py-1 rounded text-xs font-bold ${
+                              item.status === 'Đã duyệt' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                            }`}>
+                              {item.status}
+                            </span>
+                          </td>
+                          <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                            <button 
+                              onClick={() => {
+                                setSelectedSubmission(item);
+                                setCurrentView('print_preview');
+                              }}
+                              className="p-1.5 text-slate-600 hover:text-emerald-800 hover:bg-slate-100 rounded transition inline-flex items-center"
+                              title="Xem bản chuẩn"
+                            >
+                              <Eye size={14} />
+                            </button>
+                            <button 
+                              onClick={() => downloadAsWord(item)}
+                              className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-slate-100 rounded transition inline-flex items-center"
+                              title="Tải File Word"
+                            >
+                              <Download size={14} />
+                            </button>
+                            <button 
+                              onClick={() => {
+                                setFormData(item);
+                                setIsEditing(true);
+                                setActiveStep(1);
+                                setCurrentView('register');
+                              }}
+                              className="p-1.5 text-slate-600 hover:text-blue-800 hover:bg-slate-100 rounded transition inline-flex items-center"
+                              title="Sửa hồ sơ"
+                            >
+                              <Edit size={14} />
+                            </button>
+                            <button 
+                              onClick={() => {
+                                const nextStat = item.status === 'Chờ duyệt' ? 'Đã duyệt' : 'Chờ duyệt';
+                                handleUpdateStatus(item.id, nextStat);
+                              }}
+                              className={`p-1.5 rounded transition inline-flex items-center ${
+                                item.status === 'Chờ duyệt' 
+                                  ? 'text-green-600 hover:bg-green-50' 
+                                  : 'text-amber-600 hover:bg-amber-50'
+                              }`}
+                              title={item.status === 'Chờ duyệt' ? "Phê duyệt" : "Bỏ duyệt"}
+                            >
+                              <UserCheck size={14} />
+                            </button>
+                            <button 
+                              onClick={() => handleDeleteSubmission(item.id)}
+                              className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-slate-100 rounded transition inline-flex items-center"
+                              title="Xóa bỏ"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="7" className="p-8 text-center text-slate-400 italic">Không tìm thấy hồ sơ đăng ký nào khớp với bộ lọc!</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </main>
+
+      {/* Footer Bản Quyền (Cập nhật năm 2026, địa chỉ & Hotline tuyển sinh mới) */}
+      <footer className="bg-slate-100 border-t border-slate-200 py-6 text-center text-sm text-slate-500 print:hidden">
+        <div className="max-w-6xl mx-auto px-4 space-y-2">
+          <p className="font-bold text-slate-700">© 2026 Hội đồng Tuyển sinh - Trường Tiểu học Mộc Lỵ</p>
+          <p>Địa chỉ: Tổ dân phố 4, Phường Mộc Sơn, Sơn La - Hotline tuyển sinh hỗ trợ: 0964.869.886</p>
+          <p className="text-xs text-slate-400">Ứng dụng phát triển đồng hành nhằm tối ưu hóa thủ tục hành chính trực tuyến cho nhà trường.</p>
+        </div>
+      </footer>
+    </div>
+  );
+}
